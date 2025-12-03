@@ -1,0 +1,1899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tabela Periodike Interactive</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.7.0/p5.min.js"></script>
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    padding: 10px;
+  }
+
+  @media (max-width: 768px) {
+    body {
+      padding: 5px;
+    }
+  }
+
+  /* Password Login Screen */
+  #loginScreen {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+    transition: opacity 0.5s ease;
+  }
+
+  #loginScreen.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .login-container {
+    background: white;
+    padding: 40px;
+    border-radius: 20px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    text-align: center;
+    max-width: 400px;
+    width: 90%;
+    animation: slideIn 0.5s ease;
+  }
+
+  @media (max-width: 768px) {
+    .login-container {
+      padding: 30px 20px;
+      border-radius: 15px;
+    }
+    .login-container h1 {
+      font-size: 24px;
+    }
+    .login-container p {
+      font-size: 13px;
+    }
+  }
+
+  @keyframes slideIn {
+    from {
+      transform: translateY(-50px);
+      opacity: 0;
+    }
+    to {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
+
+  .login-container h1 {
+    color: #667eea;
+    margin-bottom: 10px;
+    font-size: 28px;
+  }
+
+  .login-container p {
+    color: #666;
+    margin-bottom: 30px;
+    font-size: 14px;
+  }
+
+  .login-container input {
+    width: 100%;
+    padding: 15px;
+    margin-bottom: 20px;
+    border: 2px solid #e0e0e0;
+    border-radius: 10px;
+    font-size: 16px;
+    transition: border-color 0.3s;
+  }
+
+  .login-container input:focus {
+    outline: none;
+    border-color: #667eea;
+  }
+
+  .login-container button {
+    width: 100%;
+    padding: 15px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+
+  .login-container button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+  }
+
+  .login-container button:active {
+    transform: translateY(0);
+  }
+
+  .error-message {
+    color: #e74c3c;
+    margin-top: 10px;
+    font-size: 14px;
+    min-height: 20px;
+  }
+
+  /* Main Content */
+  #mainContent {
+    max-width: 1400px;
+    margin: 0 auto;
+    background: white;
+    border-radius: 20px;
+    padding: 30px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+    display: none;
+  }
+
+  #mainContent.visible {
+    display: block;
+    animation: fadeIn 0.5s ease;
+  }
+
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  h2 {
+    text-align: center;
+    color: #333;
+    font-size: 32px;
+    margin-bottom: 10px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  @media (max-width: 768px) {
+    h2 {
+      font-size: 24px;
+      margin-bottom: 15px;
+    }
+  }
+
+  /* Search Bar */
+  .search-container {
+    margin: 20px 0;
+    position: relative;
+  }
+
+  .search-bar {
+    width: 100%;
+    padding: 15px 50px 15px 20px;
+    border: 2px solid #e0e0e0;
+    border-radius: 25px;
+    font-size: 16px;
+    outline: none;
+    transition: all 0.3s;
+    background: white;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+  }
+
+  .search-bar:focus {
+    border-color: #667eea;
+    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+  }
+
+  .search-icon {
+    position: absolute;
+    right: 20px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 20px;
+    color: #667eea;
+    pointer-events: none;
+  }
+
+  .search-clear {
+    position: absolute;
+    right: 50px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: #e0e0e0;
+    border: none;
+    border-radius: 50%;
+    width: 25px;
+    height: 25px;
+    cursor: pointer;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    color: #666;
+  }
+
+  .search-clear.visible {
+    display: flex;
+  }
+
+  .search-clear:hover {
+    background: #d0d0d0;
+  }
+
+  @media (max-width: 768px) {
+    .search-container {
+      margin: 15px 0;
+    }
+    .search-bar {
+      padding: 12px 45px 12px 15px;
+      font-size: 14px;
+    }
+  }
+
+  /* Comparison Section */
+  #comparisonSection {
+    margin: 30px 0;
+    background: white;
+    padding: 25px;
+    border-radius: 15px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+  }
+
+  .comparison-container {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-top: 20px;
+  }
+
+  @media (max-width: 768px) {
+    .comparison-container {
+      grid-template-columns: 1fr;
+      gap: 15px;
+    }
+  }
+
+  .comparison-item {
+    background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+    border-radius: 12px;
+    padding: 20px;
+    border: 2px solid #e0e0e0;
+    transition: all 0.3s;
+  }
+
+  .comparison-item:hover {
+    border-color: #667eea;
+    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.2);
+  }
+
+  .comparison-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid #667eea;
+  }
+
+  .comparison-header h4 {
+    margin: 0;
+    color: #667eea;
+    font-size: 20px;
+    font-weight: bold;
+  }
+
+  .comparison-remove {
+    background: #e74c3c;
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 30px;
+    height: 30px;
+    cursor: pointer;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s;
+  }
+
+  .comparison-remove:hover {
+    background: #c0392b;
+    transform: scale(1.1);
+  }
+
+  .comparison-details {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .comparison-detail-item {
+    background: white;
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid #e0e0e0;
+  }
+
+  .comparison-detail-label {
+    font-size: 11px;
+    color: #666;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+    font-weight: bold;
+  }
+
+  .comparison-detail-value {
+    font-size: 16px;
+    color: #333;
+    font-weight: 600;
+  }
+
+  .comparison-clear-btn {
+    background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+    color: white;
+    border: none;
+    padding: 12px 24px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.3s;
+  }
+
+  .comparison-clear-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(231, 76, 60, 0.4);
+  }
+
+  .compare-checkbox {
+    width: 20px;
+    height: 20px;
+    cursor: pointer;
+    accent-color: #667eea;
+  }
+
+  .compare-checkbox:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .table-wrapper {
+    max-height: 600px;
+    overflow: auto;
+    margin-top: 20px;
+    background-color: white;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    border-radius: 12px;
+    border: 1px solid #e0e0e0;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  @media (max-width: 768px) {
+    .table-wrapper {
+      max-height: 500px;
+      margin-top: 15px;
+      border-radius: 8px;
+    }
+  }
+
+  .table-wrapper::-webkit-scrollbar {
+    width: 10px;
+  }
+
+  .table-wrapper::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 10px;
+  }
+
+  .table-wrapper::-webkit-scrollbar-thumb {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 10px;
+  }
+
+  .table-wrapper::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(135deg, #5568d3 0%, #653a8f 100%);
+  }
+
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    background-color: white;
+  }
+
+  thead {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  th, td {
+    border: 1px solid #e0e0e0;
+    padding: 12px;
+    text-align: center;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 768px) {
+    th, td {
+      padding: 8px 4px;
+      font-size: 11px;
+    }
+    th {
+      font-size: 9px;
+      padding: 6px 2px;
+    }
+  }
+
+  @media (max-width: 480px) {
+    th, td {
+      padding: 6px 2px;
+      font-size: 10px;
+    }
+    th {
+      font-size: 8px;
+      padding: 5px 1px;
+    }
+  }
+
+  th {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    font-weight: bold;
+    text-transform: uppercase;
+    font-size: 12px;
+    letter-spacing: 1px;
+  }
+
+  tr:nth-child(even) {
+    background-color: #f8f9fa;
+  }
+
+  tr:hover {
+    background-color: #e8e9ff;
+    transform: scale(1.01);
+    transition: all 0.2s ease;
+  }
+
+  button {
+    padding: 8px 16px;
+    margin: 2px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.3s;
+    font-weight: 600;
+    box-shadow: 0 2px 5px rgba(102, 126, 234, 0.3);
+    touch-action: manipulation;
+  }
+
+  button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(102, 126, 234, 0.4);
+  }
+
+  button:active {
+    transform: translateY(0);
+  }
+
+  @media (max-width: 768px) {
+    button {
+      padding: 6px 12px;
+      font-size: 11px;
+      margin: 1px;
+    }
+  }
+
+  @media (max-width: 480px) {
+    button {
+      padding: 5px 8px;
+      font-size: 10px;
+    }
+  }
+
+  #canvasContainer {
+    margin-top: 30px;
+    text-align: center;
+    background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+    padding: 30px;
+    border-radius: 15px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+    border: 2px solid #e0e0e0;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  @media (max-width: 768px) {
+    #canvasContainer {
+      margin-top: 20px;
+      padding: 15px;
+      border-radius: 10px;
+    }
+  }
+
+  #mainContent {
+    max-width: 1400px;
+    margin: 0 auto;
+    background: white;
+    border-radius: 20px;
+    padding: 30px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+    display: none;
+  }
+
+  @media (max-width: 768px) {
+    #mainContent {
+      padding: 15px;
+      border-radius: 15px;
+      margin: 5px;
+    }
+  }
+
+  /* Chatbot Styles */
+  .chatbot-container {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    width: 400px;
+    max-height: 600px;
+    background: white;
+    border-radius: 20px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+    display: none;
+    flex-direction: column;
+    z-index: 1000;
+    overflow: hidden;
+    transition: all 0.3s ease;
+  }
+
+  .chatbot-container.minimized {
+    height: 60px;
+    max-height: 60px;
+  }
+
+  .chatbot-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 15px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+  }
+
+  .chatbot-header h3 {
+    margin: 0;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .chatbot-toggle {
+    background: rgba(255, 255, 255, 0.2);
+    border: none;
+    color: white;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.3s;
+  }
+
+  .chatbot-toggle:hover {
+    background: rgba(255, 255, 255, 0.3);
+  }
+
+  .chatbot-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+    background: #f8f9fa;
+    max-height: 450px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+  }
+
+  .chatbot-container.minimized .chatbot-messages {
+    display: none;
+  }
+
+  .chatbot-messages::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .chatbot-messages::-webkit-scrollbar-track {
+    background: #f1f1f1;
+  }
+
+  .chatbot-messages::-webkit-scrollbar-thumb {
+    background: #667eea;
+    border-radius: 3px;
+  }
+
+  .message {
+    display: flex;
+    gap: 10px;
+    animation: slideIn 0.3s ease;
+  }
+
+  .message.user {
+    flex-direction: row-reverse;
+  }
+
+  .message-avatar {
+    width: 35px;
+    height: 35px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  .message.user .message-avatar {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+  }
+
+  .message.bot .message-avatar {
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    color: white;
+  }
+
+  .message-content {
+    max-width: 75%;
+    padding: 12px 16px;
+    border-radius: 18px;
+    word-wrap: break-word;
+    line-height: 1.4;
+  }
+
+  .message.user .message-content {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-bottom-right-radius: 4px;
+  }
+
+  .message.bot .message-content {
+    background: white;
+    color: #333;
+    border: 1px solid #e0e0e0;
+    border-bottom-left-radius: 4px;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+  }
+
+  .chatbot-input-container {
+    padding: 15px;
+    background: white;
+    border-top: 1px solid #e0e0e0;
+    display: flex;
+    gap: 10px;
+  }
+
+  .chatbot-container.minimized .chatbot-input-container {
+    display: none;
+  }
+
+  .chatbot-input {
+    flex: 1;
+    padding: 12px 15px;
+    border: 2px solid #e0e0e0;
+    border-radius: 25px;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.3s;
+  }
+
+  .chatbot-input:focus {
+    border-color: #667eea;
+  }
+
+  .chatbot-send {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+    width: 45px;
+    height: 45px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+
+  .chatbot-send:hover {
+    transform: scale(1.1);
+    box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+  }
+
+  .chatbot-send:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: scale(1);
+  }
+
+  .typing-indicator {
+    display: flex;
+    gap: 5px;
+    padding: 12px 16px;
+    background: white;
+    border-radius: 18px;
+    border: 1px solid #e0e0e0;
+    width: fit-content;
+  }
+
+  .typing-indicator span {
+    width: 8px;
+    height: 8px;
+    background: #667eea;
+    border-radius: 50%;
+    animation: typing 1.4s infinite;
+  }
+
+  .typing-indicator span:nth-child(2) {
+    animation-delay: 0.2s;
+  }
+
+  .typing-indicator span:nth-child(3) {
+    animation-delay: 0.4s;
+  }
+
+  @keyframes typing {
+    0%, 60%, 100% {
+      transform: translateY(0);
+      opacity: 0.7;
+    }
+    30% {
+      transform: translateY(-10px);
+      opacity: 1;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .chatbot-container {
+      width: calc(100% - 20px);
+      right: 10px;
+      left: 10px;
+      bottom: 10px;
+      max-height: calc(100vh - 20px);
+    }
+    .chatbot-header h3 {
+      font-size: 16px;
+    }
+    .chatbot-messages {
+      padding: 15px;
+      max-height: calc(100vh - 200px);
+    }
+    .message-content {
+      max-width: 85%;
+      font-size: 13px;
+      padding: 10px 14px;
+    }
+    .chatbot-input {
+      font-size: 14px;
+      padding: 10px 12px;
+    }
+  }
+
+  /* Element Detail Page/Modal */
+  #elementDetailPage {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.8);
+    z-index: 2000;
+    display: none;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #elementDetailPage.visible {
+    display: block;
+    animation: fadeIn 0.3s ease;
+  }
+
+  .element-detail-container {
+    max-width: 900px;
+    margin: 20px auto;
+    background: white;
+    border-radius: 20px;
+    padding: 30px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    position: relative;
+    animation: slideUp 0.4s ease;
+  }
+
+  @keyframes slideUp {
+    from {
+      transform: translateY(50px);
+      opacity: 0;
+    }
+    to {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
+
+  .element-detail-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+    padding-bottom: 20px;
+    border-bottom: 3px solid #667eea;
+  }
+
+  .element-detail-title {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+  }
+
+  .element-detail-title h2 {
+    margin: 0;
+    font-size: 36px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .element-detail-symbol {
+    font-size: 48px;
+    font-weight: bold;
+    color: #667eea;
+    background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+    width: 80px;
+    height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 15px;
+    border: 3px solid #667eea;
+  }
+
+  .element-detail-close {
+    background: #e74c3c;
+    color: white;
+    border: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    font-size: 24px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s;
+    touch-action: manipulation;
+  }
+
+  .element-detail-close:hover {
+    background: #c0392b;
+    transform: scale(1.1);
+  }
+
+  .element-detail-content {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-top: 20px;
+  }
+
+  @media (max-width: 768px) {
+    .element-detail-container {
+      margin: 10px;
+      padding: 20px;
+      border-radius: 15px;
+    }
+    .element-detail-title h2 {
+      font-size: 24px;
+    }
+    .element-detail-symbol {
+      width: 60px;
+      height: 60px;
+      font-size: 32px;
+    }
+    .element-detail-content {
+      grid-template-columns: 1fr;
+      gap: 15px;
+    }
+  }
+
+  .detail-card {
+    background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+    padding: 20px;
+    border-radius: 12px;
+    border: 2px solid #e0e0e0;
+  }
+
+  .detail-card h3 {
+    margin: 0 0 15px 0;
+    color: #667eea;
+    font-size: 18px;
+    border-bottom: 2px solid #667eea;
+    padding-bottom: 8px;
+  }
+
+  .detail-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+  }
+
+  .detail-item:last-child {
+    border-bottom: none;
+  }
+
+  .detail-label {
+    font-weight: 600;
+    color: #666;
+    font-size: 14px;
+  }
+
+  .detail-value {
+    font-weight: bold;
+    color: #333;
+    font-size: 16px;
+  }
+
+  .element-description {
+    grid-column: 1 / -1;
+    background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+    padding: 20px;
+    border-radius: 12px;
+    border: 2px solid #e0e0e0;
+    margin-top: 10px;
+  }
+
+  .element-description h3 {
+    margin: 0 0 15px 0;
+    color: #667eea;
+    font-size: 18px;
+    border-bottom: 2px solid #667eea;
+    padding-bottom: 8px;
+  }
+
+  .element-description p {
+    line-height: 1.6;
+    color: #555;
+    margin: 0;
+  }
+
+  .clickable-element {
+    cursor: pointer;
+    color: #667eea;
+    font-weight: 600;
+    transition: all 0.3s;
+    padding: 2px 5px;
+    border-radius: 4px;
+    touch-action: manipulation;
+  }
+
+  .clickable-element:hover {
+    background: #e8e9ff;
+    transform: scale(1.05);
+  }
+
+  .clickable-element:active {
+    transform: scale(0.98);
+  }
+</style>
+</head>
+<body>
+
+<!-- Password Login Screen -->
+<div id="loginScreen">
+  <div class="login-container">
+    <h1>🔐 Tabela Periodike</h1>
+    <p>Ju lutem shkruani fjalëkalimin për të vazhduar</p>
+    <input type="password" id="passwordInput" placeholder="Shkruani fjalëkalimin" autocomplete="off">
+    <button onclick="checkPassword()">Hyr</button>
+    <div class="error-message" id="errorMessage"></div>
+  </div>
+</div>
+
+<!-- Main Content (Hidden until password is correct) -->
+<div id="mainContent">
+  <h2>Tabela Periodike e Elementeve (Interactive)</h2>
+
+  <!-- Search Bar -->
+  <div class="search-container">
+    <input type="text" class="search-bar" id="searchInput" placeholder="🔍 Kërko elemente (emër, simbol, ose numër atomik)...">
+    <span class="search-icon">🔍</span>
+    <button class="search-clear" id="searchClear" onclick="clearSearch()">×</button>
+  </div>
+
+  <div class="table-wrapper">
+    <table id="periodicTable">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Elementi</th>
+          <th>Simboli</th>
+          <th>Protonet</th>
+          <th>Elektronet</th>
+          <th>Neutronët (≈)</th>
+          <th>Masa Atomike</th>
+          <th>Krahaso</th>
+          <th>Info</th>
+        </tr>
+      </thead>
+      <tbody id="elementsBody">
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Comparison Section -->
+  <div id="comparisonSection" style="display: none;">
+    <h3 style="text-align: center; margin: 20px 0; color: #667eea;">Krahasimi i Elementeve</h3>
+    <div class="comparison-container">
+      <div class="comparison-item" id="comparisonItem1">
+        <div class="comparison-header">
+          <h4 id="comparisonName1">Elementi 1</h4>
+          <button class="comparison-remove" onclick="removeFromComparison(1)">×</button>
+        </div>
+        <div class="comparison-details" id="comparisonDetails1"></div>
+      </div>
+      <div class="comparison-item" id="comparisonItem2">
+        <div class="comparison-header">
+          <h4 id="comparisonName2">Elementi 2</h4>
+          <button class="comparison-remove" onclick="removeFromComparison(2)">×</button>
+        </div>
+        <div class="comparison-details" id="comparisonDetails2"></div>
+      </div>
+    </div>
+    <div style="text-align: center; margin-top: 15px;">
+      <button class="comparison-clear-btn" onclick="clearComparison()">Fshi Krahasimin</button>
+    </div>
+  </div>
+
+  <div id="canvasContainer"></div>
+</div>
+
+<!-- Element Detail Page -->
+<div id="elementDetailPage" onclick="if(event.target.id === 'elementDetailPage') closeElementDetail()">
+  <div class="element-detail-container" onclick="event.stopPropagation()">
+    <div class="element-detail-header">
+      <div class="element-detail-title">
+        <div class="element-detail-symbol" id="detailSymbol">H</div>
+        <h2 id="detailName">Hidrogjen</h2>
+      </div>
+      <button class="element-detail-close" onclick="closeElementDetail()">×</button>
+    </div>
+    <div class="element-detail-content" id="detailContent">
+      <!-- Content will be populated by JavaScript -->
+    </div>
+  </div>
+</div>
+
+<!-- Chatbot -->
+<div class="chatbot-container" id="chatbotContainer">
+  <div class="chatbot-header" onclick="toggleChatbot()">
+    <h3>
+      <span>🤖</span>
+      <span>Asistent Kimik</span>
+    </h3>
+    <button class="chatbot-toggle" onclick="event.stopPropagation(); toggleChatbot()">−</button>
+  </div>
+  <div class="chatbot-messages" id="chatbotMessages">
+    <div class="message bot">
+      <div class="message-avatar">🤖</div>
+      <div class="message-content">
+        Përshëndetje! Unë jam asistenti juaj kimik. Si mund t'ju ndihmoj me tabelën periodike ose elementet kimike?
+      </div>
+    </div>
+  </div>
+  <div class="chatbot-input-container">
+    <input type="text" class="chatbot-input" id="chatbotInput" placeholder="Shkruani pyetjen tuaj..." onkeypress="handleChatKeyPress(event)">
+    <button class="chatbot-send" id="chatbotSend" onclick="sendMessage()">➤</button>
+  </div>
+</div>
+
+<script>
+// Password Protection
+const CORRECT_PASSWORD = "Denisi2013";
+
+function checkPassword() {
+  const passwordInput = document.getElementById('passwordInput');
+  const errorMessage = document.getElementById('errorMessage');
+  const loginScreen = document.getElementById('loginScreen');
+  const mainContent = document.getElementById('mainContent');
+  
+  if (passwordInput.value === CORRECT_PASSWORD) {
+    // Correct password - hide login, show content
+    loginScreen.classList.add('hidden');
+    setTimeout(() => {
+      loginScreen.style.display = 'none';
+      mainContent.classList.add('visible');
+      // Show chatbot after login
+      const chatbot = document.getElementById('chatbotContainer');
+      if (chatbot) chatbot.style.display = 'flex';
+    }, 500);
+    // Generate table after login
+    generateTable();
+  } else {
+    // Wrong password - show error
+    errorMessage.textContent = 'Fjalëkalimi është i gabuar! Ju lutem provoni përsëri.';
+    passwordInput.value = '';
+    passwordInput.focus();
+    // Shake animation
+    loginScreen.style.animation = 'shake 0.5s';
+    setTimeout(() => {
+      loginScreen.style.animation = '';
+    }, 500);
+  }
+}
+
+// Allow Enter key to submit password
+document.addEventListener('DOMContentLoaded', function() {
+  const passwordInput = document.getElementById('passwordInput');
+  if (passwordInput) {
+    passwordInput.addEventListener('keypress', function(e) {
+      if (e.key === 'Enter') {
+        checkPassword();
+      }
+    });
+    passwordInput.focus();
+  }
+});
+
+// Add shake animation
+const style = document.createElement('style');
+style.textContent = `
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-10px); }
+    75% { transform: translateX(10px); }
+  }
+`;
+document.head.appendChild(style);
+
+// OpenAI Chatbot Integration
+const OPENAI_API_KEY = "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";
+const OPENAI_API_URL = "https://api.openai.com/v1/chat/completions";
+
+let isChatbotMinimized = false;
+
+function toggleChatbot() {
+  const container = document.getElementById('chatbotContainer');
+  const toggleBtn = container.querySelector('.chatbot-toggle');
+  isChatbotMinimized = !isChatbotMinimized;
+  
+  if (isChatbotMinimized) {
+    container.classList.add('minimized');
+    toggleBtn.textContent = '+';
+  } else {
+    container.classList.remove('minimized');
+    toggleBtn.textContent = '−';
+  }
+}
+
+function handleChatKeyPress(event) {
+  if (event.key === 'Enter' && !event.shiftKey) {
+    event.preventDefault();
+    sendMessage();
+  }
+}
+
+async function sendMessage() {
+  const input = document.getElementById('chatbotInput');
+  const sendBtn = document.getElementById('chatbotSend');
+  const messagesContainer = document.getElementById('chatbotMessages');
+  const userMessage = input.value.trim();
+
+  if (!userMessage) return;
+
+  // Disable input and button
+  input.disabled = true;
+  sendBtn.disabled = true;
+
+  // Add user message
+  addMessage(userMessage, 'user');
+  input.value = '';
+
+  // Show typing indicator
+  const typingIndicator = document.createElement('div');
+  typingIndicator.className = 'message bot';
+  typingIndicator.id = 'typingIndicator';
+  typingIndicator.innerHTML = `
+    <div class="message-avatar">🤖</div>
+    <div class="message-content">
+      <div class="typing-indicator">
+        <span></span>
+        <span></span>
+        <span></span>
+      </div>
+    </div>
+  `;
+  messagesContainer.appendChild(typingIndicator);
+  messagesContainer.scrollTop = messagesContainer.scrollHeight;
+
+  try {
+    const response = await fetch(OPENAI_API_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${OPENAI_API_KEY}`
+      },
+      body: JSON.stringify({
+        model: 'gpt-3.5-turbo',
+        messages: [
+          {
+            role: 'system',
+            content: 'Ti je një asistent kimik i specializuar që ndihmon me tabelën periodike dhe elementet kimike. Përgjigju në shqip dhe jep informacione të sakta dhe të detajuara për elementet kimike.'
+          },
+          {
+            role: 'user',
+            content: userMessage
+          }
+        ],
+        temperature: 0.7,
+        max_tokens: 500
+      })
+    });
+
+    // Remove typing indicator
+    const typingEl = document.getElementById('typingIndicator');
+    if (typingEl) typingEl.remove();
+
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+
+    const data = await response.json();
+    const botMessage = data.choices[0].message.content;
+    addMessage(botMessage, 'bot');
+
+  } catch (error) {
+    console.error('Error:', error);
+    
+    // Remove typing indicator
+    const typingEl = document.getElementById('typingIndicator');
+    if (typingEl) typingEl.remove();
+
+    // Show error message
+    addMessage('Më vjen keq, ka ndodhur një gabim. Ju lutem provoni përsëri më vonë.', 'bot');
+  } finally {
+    // Re-enable input and button
+    input.disabled = false;
+    sendBtn.disabled = false;
+    input.focus();
+  }
+}
+
+function addMessage(text, type) {
+  const messagesContainer = document.getElementById('chatbotMessages');
+  const messageDiv = document.createElement('div');
+  messageDiv.className = `message ${type}`;
+  
+  const avatar = type === 'user' ? '👤' : '🤖';
+  
+  messageDiv.innerHTML = `
+    <div class="message-avatar">${avatar}</div>
+    <div class="message-content">${formatMessage(text)}</div>
+  `;
+  
+  messagesContainer.appendChild(messageDiv);
+  messagesContainer.scrollTop = messagesContainer.scrollHeight;
+}
+
+function formatMessage(text) {
+  // Simple formatting - escape HTML and preserve line breaks
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/\n/g, '<br>');
+}
+
+// Të gjitha 103 elementet
+const elements = [
+  [1, "Hidrogjen", "H", 1, 0, 1.008], [2, "Heli", "He", 2, 2, 4.0026], [3, "Litium", "Li", 3, 4, 6.94],
+  [4, "Berilium", "Be", 4, 5, 9.012], [5, "Bor", "B", 5, 6, 10.81], [6, "Karbon", "C", 6, 6, 12.011],
+  [7, "Azot", "N", 7, 7, 14.007], [8, "Oksigjen", "O", 8, 8, 15.999], [9, "Fluor", "F", 9, 10, 18.998],
+  [10, "Neon", "Ne", 10, 10, 20.180], [11, "Natrium", "Na", 11, 12, 22.990], [12, "Magnesium", "Mg", 12, 12, 24.305],
+  [13, "Alumin", "Al", 13, 14, 26.982], [14, "Silicium", "Si", 14, 14, 28.085], [15, "Fosfor", "P", 15, 16, 30.974],
+  [16, "Squfur", "S", 16, 16, 32.06], [17, "Klor", "Cl", 17, 18, 35.45], [18, "Argon", "Ar", 18, 22, 39.948],
+  [19, "Kalium", "K", 19, 20, 39.098], [20, "Kalcium", "Ca", 20, 20, 40.078], [21, "Skandium", "Sc", 21, 24, 44.956],
+  [22, "Titan", "Ti", 22, 26, 47.867], [23, "Vanadium", "V", 23, 28, 50.942], [24, "Krom", "Cr", 24, 28, 51.996],
+  [25, "Mangan", "Mn", 25, 30, 54.938], [26, "Hekur", "Fe", 26, 30, 55.845], [27, "Kobalt", "Co", 27, 32, 58.933],
+  [28, "Nikel", "Ni", 28, 31, 58.693], [29, "Bakër", "Cu", 29, 35, 63.546], [30, "Zink", "Zn", 30, 35, 65.38],
+  [31, "Galium", "Ga", 31, 39, 69.723], [32, "Germanium", "Ge", 32, 41, 72.630], [33, "Arsenik", "As", 33, 42, 74.922],
+  [34, "Selen", "Se", 34, 45, 78.971], [35, "Brom", "Br", 35, 45, 79.904], [36, "Kripton", "Kr", 36, 48, 83.798],
+  [37, "Rubidium", "Rb", 37, 48, 85.468], [38, "Stroncium", "Sr", 38, 50, 87.62], [39, "Itrium", "Y", 39, 50, 88.906],
+  [40, "Zirkonium", "Zr", 40, 51, 91.224], [41, "Niob", "Nb", 41, 52, 92.906], [42, "Molibden", "Mo", 42, 54, 95.95],
+  [43, "Teknecium", "Tc", 43, 55, 98], [44, "Rutenium", "Ru", 44, 57, 101.07], [45, "Rodium", "Rh", 45, 58, 102.91],
+  [46, "Paladium", "Pd", 46, 60, 106.42], [47, "Argjend", "Ag", 47, 61, 107.87], [48, "Kadmium", "Cd", 48, 64, 112.41],
+  [49, "Indium", "In", 49, 66, 114.82], [50, "Kallaj", "Sn", 50, 69, 118.71], [51, "Antimon", "Sb", 51, 71, 121.76],
+  [52, "Tellur", "Te", 52, 76, 127.60], [53, "Jod", "I", 53, 74, 126.90], [54, "Ksenon", "Xe", 54, 77, 131.29],
+  [55, "Cezium", "Cs", 55, 78, 132.91], [56, "Barium", "Ba", 56, 81, 137.33], [57, "Lantanium", "La", 57, 82, 138.91],
+  [58, "Cerium", "Ce", 58, 82, 140.12], [59, "Praseodimium", "Pr", 59, 82, 140.91], [60, "Neodimium", "Nd", 60, 84, 144.24],
+  [61, "Prometium", "Pm", 61, 84, 145], [62, "Samarium", "Sm", 62, 88, 150.36], [63, "Europium", "Eu", 63, 89, 151.96],
+  [64, "Gadolinium", "Gd", 64, 93, 157.25], [65, "Terbium", "Tb", 65, 94, 158.93], [66, "Disprosium", "Dy", 66, 97, 162.50],
+  [67, "Holmium", "Ho", 67, 98, 164.93], [68, "Erbium", "Er", 68, 99, 167.26], [69, "Tulium", "Tm", 69, 100, 168.93],
+  [70, "Iterbium", "Yb", 70, 103, 173.05], [71, "Lutecium", "Lu", 71, 104, 174.97], [72, "Hafnium", "Hf", 72, 106, 178.49],
+  [73, "Tantalum", "Ta", 73, 108, 180.95], [74, "Wolfram", "W", 74, 110, 183.84], [75, "Renium", "Re", 75, 111, 186.21],
+  [76, "Osmium", "Os", 76, 114, 190.23], [77, "Iridium", "Ir", 77, 115, 192.22], [78, "Platinum", "Pt", 78, 117, 195.08],
+  [79, "Ari", "Au", 79, 118, 196.97], [80, "Merkur", "Hg", 80, 121, 200.59], [81, "Talium", "Tl", 81, 123, 204.38],
+  [82, "Plumb", "Pb", 82, 126, 207.2], [83, "Bismut", "Bi", 83, 126, 208.98], [84, "Polonium", "Po", 84, 125, 209],
+  [85, "Astatine", "At", 85, 125, 210], [86, "Radon", "Rn", 86, 136, 222], [87, "Francium", "Fr", 87, 136, 223],
+  [88, "Radium", "Ra", 88, 138, 226], [89, "Aktinium", "Ac", 89, 138, 227], [90, "Torium", "Th", 90, 142, 232.04],
+  [91, "Protaktinium", "Pa", 91, 140, 231.04], [92, "Uranium", "U", 92, 146, 238.03], [93, "Neptunium", "Np", 93, 144, 237],
+  [94, "Plutonium", "Pu", 94, 150, 244], [95, "Amerikium", "Am", 95, 148, 243], [96, "Kurium", "Cm", 96, 151, 247],
+  [97, "Berkelium", "Bk", 97, 150, 247], [98, "Kalifornium", "Cf", 98, 153, 251], [99, "Ajnshctainium", "Es", 99, 153, 252],
+  [100, "Fermium", "Fm", 100, 157, 257], [101, "Mendelevium", "Md", 101, 157, 258], [102, "Nobelium", "No", 102, 157, 259],
+  [103, "Lawrencium", "Lr", 103, 159, 262]
+];
+
+// Store all rows for search functionality
+let allRows = [];
+
+// Gjenero tabelën
+function generateTable() {
+  const tbody = document.getElementById('elementsBody');
+  tbody.innerHTML = ''; // Clear existing rows
+  allRows = []; // Reset array
+  
+  elements.forEach(([num, name, symbol, protons, neutrons, mass]) => {
+    const row = document.createElement('tr');
+    row.setAttribute('data-number', num);
+    row.setAttribute('data-name', name.toLowerCase());
+    row.setAttribute('data-symbol', symbol.toLowerCase());
+    row.innerHTML = `
+      <td>${num}</td>
+      <td><span class="clickable-element" onclick="showElementDetail(${num}, '${name}', '${symbol}', ${protons}, ${neutrons}, ${mass})">${name}</span></td>
+      <td>${symbol}</td>
+      <td>${protons}</td>
+      <td>${protons}</td>
+      <td>${neutrons}</td>
+      <td>${mass}</td>
+      <td><input type="checkbox" class="compare-checkbox" data-element='${JSON.stringify([num, name, symbol, protons, neutrons, mass])}' onchange="handleCompareCheckbox(this, ${num})"></td>
+      <td><button onclick="showAtom(${protons},${neutrons},'${name}')">Shiko</button></td>
+    `;
+    tbody.appendChild(row);
+    allRows.push(row);
+  });
+
+  // Add search functionality
+  setupSearch();
+}
+
+// Search functionality
+function setupSearch() {
+  const searchInput = document.getElementById('searchInput');
+  const searchClear = document.getElementById('searchClear');
+  
+  searchInput.addEventListener('input', function() {
+    filterTable(this.value);
+    searchClear.classList.toggle('visible', this.value.length > 0);
+  });
+
+  searchInput.addEventListener('keyup', function(e) {
+    if (e.key === 'Escape') {
+      clearSearch();
+    }
+  });
+}
+
+function filterTable(searchTerm) {
+  const term = searchTerm.toLowerCase().trim();
+  let visibleCount = 0;
+  
+  allRows.forEach(row => {
+    const number = row.getAttribute('data-number').toString();
+    const name = row.getAttribute('data-name');
+    const symbol = row.getAttribute('data-symbol');
+    
+    const matches = 
+      number.includes(term) ||
+      name.includes(term) ||
+      symbol.includes(term);
+    
+    row.style.display = matches ? '' : 'none';
+    if (matches) visibleCount++;
+  });
+
+  // Show message if no results
+  const tbody = document.getElementById('elementsBody');
+  let noResultsMsg = document.getElementById('noResultsMessage');
+  
+  if (term && visibleCount === 0) {
+    if (!noResultsMsg) {
+      noResultsMsg = document.createElement('tr');
+      noResultsMsg.id = 'noResultsMessage';
+      noResultsMsg.innerHTML = `
+        <td colspan="9" style="padding: 20px; text-align: center; color: #666;">
+          Nuk u gjet asnjë element që përputhet me "${searchTerm}"
+        </td>
+      `;
+      tbody.appendChild(noResultsMsg);
+    }
+  } else {
+    if (noResultsMsg) {
+      noResultsMsg.remove();
+    }
+  }
+}
+
+function clearSearch() {
+  const searchInput = document.getElementById('searchInput');
+  const searchClear = document.getElementById('searchClear');
+  searchInput.value = '';
+  filterTable('');
+  searchClear.classList.remove('visible');
+  searchInput.focus();
+}
+
+// Comparison functionality
+let comparedElements = [null, null];
+
+function handleCompareCheckbox(checkbox, elementNum) {
+  const elementData = JSON.parse(checkbox.getAttribute('data-element'));
+  const [num, name, symbol, protons, neutrons, mass] = elementData;
+  
+  if (checkbox.checked) {
+    // Check if we already have 2 elements
+    if (comparedElements[0] && comparedElements[1]) {
+      // Already have 2, uncheck this one
+      checkbox.checked = false;
+      alert('Ju mund të krahasoni vetëm 2 elemente në të njëjtën kohë. Zgjidhni një element tjetër për të hequr.');
+      return;
+    }
+    
+    // Add to comparison
+    if (!comparedElements[0]) {
+      comparedElements[0] = elementData;
+      updateComparisonDisplay();
+    } else if (!comparedElements[1]) {
+      comparedElements[1] = elementData;
+      updateComparisonDisplay();
+    }
+  } else {
+    // Remove from comparison
+    if (comparedElements[0] && comparedElements[0][0] === num) {
+      comparedElements[0] = null;
+    } else if (comparedElements[1] && comparedElements[1][0] === num) {
+      comparedElements[1] = null;
+    }
+    updateComparisonDisplay();
+  }
+  
+  // Disable other checkboxes if we have 2 elements
+  updateCheckboxStates();
+}
+
+function updateCheckboxStates() {
+  const checkboxes = document.querySelectorAll('.compare-checkbox');
+  const hasTwoElements = comparedElements[0] && comparedElements[1];
+  
+  checkboxes.forEach(checkbox => {
+    const elementData = JSON.parse(checkbox.getAttribute('data-element'));
+    const elementNum = elementData[0];
+    const isSelected = (comparedElements[0] && comparedElements[0][0] === elementNum) ||
+                      (comparedElements[1] && comparedElements[1][0] === elementNum);
+    
+    checkbox.disabled = hasTwoElements && !isSelected;
+  });
+}
+
+function updateComparisonDisplay() {
+  const comparisonSection = document.getElementById('comparisonSection');
+  
+  if (!comparedElements[0] && !comparedElements[1]) {
+    comparisonSection.style.display = 'none';
+    return;
+  }
+  
+  comparisonSection.style.display = 'block';
+  comparisonSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  
+  // Update first element
+  if (comparedElements[0]) {
+    const [num, name, symbol, protons, neutrons, mass] = comparedElements[0];
+    document.getElementById('comparisonName1').textContent = `${name} (${symbol})`;
+    document.getElementById('comparisonDetails1').innerHTML = `
+      <div class="comparison-detail-item">
+        <div class="comparison-detail-label">Numër Atomik</div>
+        <div class="comparison-detail-value">${num}</div>
+      </div>
+      <div class="comparison-detail-item">
+        <div class="comparison-detail-label">Protonet</div>
+        <div class="comparison-detail-value">${protons}</div>
+      </div>
+      <div class="comparison-detail-item">
+        <div class="comparison-detail-label">Elektronet</div>
+        <div class="comparison-detail-value">${protons}</div>
+      </div>
+      <div class="comparison-detail-item">
+        <div class="comparison-detail-label">Neutronët</div>
+        <div class="comparison-detail-value">${neutrons}</div>
+      </div>
+      <div class="comparison-detail-item">
+        <div class="comparison-detail-label">Masa Atomike</div>
+        <div class="comparison-detail-value">${mass}</div>
+      </div>
+      <div class="comparison-detail-item">
+        <div class="comparison-detail-label">Total Nukleone</div>
+        <div class="comparison-detail-value">${protons + neutrons}</div>
+      </div>
+    `;
+  } else {
+    document.getElementById('comparisonName1').textContent = 'Zgjidhni Elementin 1';
+    document.getElementById('comparisonDetails1').innerHTML = '<p style="text-align: center; color: #999;">Zgjidhni një element nga tabela</p>';
+  }
+  
+  // Update second element
+  if (comparedElements[1]) {
+    const [num, name, symbol, protons, neutrons, mass] = comparedElements[1];
+    document.getElementById('comparisonName2').textContent = `${name} (${symbol})`;
+    document.getElementById('comparisonDetails2').innerHTML = `
+      <div class="comparison-detail-item">
+        <div class="comparison-detail-label">Numër Atomik</div>
+        <div class="comparison-detail-value">${num}</div>
+      </div>
+      <div class="comparison-detail-item">
+        <div class="comparison-detail-label">Protonet</div>
+        <div class="comparison-detail-value">${protons}</div>
+      </div>
+      <div class="comparison-detail-item">
+        <div class="comparison-detail-label">Elektronet</div>
+        <div class="comparison-detail-value">${protons}</div>
+      </div>
+      <div class="comparison-detail-item">
+        <div class="comparison-detail-label">Neutronët</div>
+        <div class="comparison-detail-value">${neutrons}</div>
+      </div>
+      <div class="comparison-detail-item">
+        <div class="comparison-detail-label">Masa Atomike</div>
+        <div class="comparison-detail-value">${mass}</div>
+      </div>
+      <div class="comparison-detail-item">
+        <div class="comparison-detail-label">Total Nukleone</div>
+        <div class="comparison-detail-value">${protons + neutrons}</div>
+      </div>
+    `;
+  } else {
+    document.getElementById('comparisonName2').textContent = 'Zgjidhni Elementin 2';
+    document.getElementById('comparisonDetails2').innerHTML = '<p style="text-align: center; color: #999;">Zgjidhni një element nga tabela</p>';
+  }
+}
+
+function removeFromComparison(index) {
+  if (comparedElements[index - 1]) {
+    const removedElementNum = comparedElements[index - 1][0];
+    comparedElements[index - 1] = null;
+    
+    // Uncheck the checkbox for removed element
+    const checkboxes = document.querySelectorAll('.compare-checkbox');
+    checkboxes.forEach(checkbox => {
+      const elementData = JSON.parse(checkbox.getAttribute('data-element'));
+      if (elementData[0] === removedElementNum) {
+        checkbox.checked = false;
+      }
+    });
+    
+    updateComparisonDisplay();
+    updateCheckboxStates();
+  }
+}
+
+function clearComparison() {
+  comparedElements = [null, null];
+  
+  // Uncheck all checkboxes
+  const checkboxes = document.querySelectorAll('.compare-checkbox');
+  checkboxes.forEach(checkbox => {
+    checkbox.checked = false;
+  });
+  
+  updateComparisonDisplay();
+  updateCheckboxStates();
+}
+
+// Element Detail Page Functions
+const elementDescriptions = {
+  1: "Hidrogjeni është elementi më i lehtë dhe më i bollshëm në univers. Është një gaz pa ngjyrë, pa erë dhe shumë i ndezshëm. Përdoret në prodhimin e amoniakut dhe si karburant.",
+  2: "Heliumi është një gaz inert, më i lehtë se ajri. Përdoret për të mbushur balona dhe në teknologji për ftohje. Nuk reagon me elemente të tjera.",
+  3: "Litiumi është metali më i lehtë. Përdoret gjerësisht në bateritë e telefonave dhe kompjuterëve. Është shumë reaktiv dhe ruhet në vaj.",
+  6: "Karboni është baza e jetës. Gjendet në të gjitha organizmat e gjalla. Diamanti dhe grafiti janë forma të karbonit.",
+  7: "Azoti përbën 78% të atmosferës. Është thelbësor për rritjen e bimëve dhe përdoret në plehrat.",
+  8: "Oksigjeni është thelbësor për frymëmarrje. Përbën 21% të atmosferës dhe është i nevojshëm për djegien.",
+  11: "Natriumi është një metal i butë dhe shumë reaktiv. Përdoret në kripën e tryezës (NaCl) dhe në shumë procese industriale.",
+  13: "Alumini është metali më i përdorur pas hekurt. Është i lehtë, rezistent ndaj korrozionit dhe përdoret në avionë dhe enë.",
+  26: "Hekuri është metali më i rëndësishëm në industri. Përdoret për ndërtime, makina dhe vegla. Është ferromagnetik.",
+  29: "Bakri është një metal i kuq i shkëlqyer përçues i elektricitetit. Përdoret në telat elektrikë dhe monedha.",
+  47: "Argjendi është metali më i mirë përçues i elektricitetit. Përdoret në bizhuteri dhe fotografi.",
+  79: "Ari është një metal i çmuar, rezistent ndaj korrozionit. Përdoret në bizhuteri dhe si rezervë vlerash."
+};
+
+function showElementDetail(num, name, symbol, protons, neutrons, mass) {
+  const detailPage = document.getElementById('elementDetailPage');
+  const detailName = document.getElementById('detailName');
+  const detailSymbol = document.getElementById('detailSymbol');
+  const detailContent = document.getElementById('detailContent');
+  
+  // Update header
+  detailName.textContent = name;
+  detailSymbol.textContent = symbol;
+  
+  // Calculate additional info
+  const electrons = protons;
+  const totalNucleons = protons + neutrons;
+  const atomicNumber = num;
+  
+  // Get description
+  const description = elementDescriptions[num] || `${name} është një element kimik me numër atomik ${num}. Ka ${protons} protone, ${electrons} elektrone dhe rreth ${neutrons} neutrone.`;
+  
+  // Build content
+  detailContent.innerHTML = `
+    <div class="detail-card">
+      <h3>Informacione Bazë</h3>
+      <div class="detail-item">
+        <span class="detail-label">Numër Atomik:</span>
+        <span class="detail-value">${atomicNumber}</span>
+      </div>
+      <div class="detail-item">
+        <span class="detail-label">Simboli:</span>
+        <span class="detail-value">${symbol}</span>
+      </div>
+      <div class="detail-item">
+        <span class="detail-label">Emri:</span>
+        <span class="detail-value">${name}</span>
+      </div>
+      <div class="detail-item">
+        <span class="detail-label">Masa Atomike:</span>
+        <span class="detail-value">${mass} u</span>
+      </div>
+    </div>
+    
+    <div class="detail-card">
+      <h3>Struktura Atomike</h3>
+      <div class="detail-item">
+        <span class="detail-label">Protonet:</span>
+        <span class="detail-value">${protons}</span>
+      </div>
+      <div class="detail-item">
+        <span class="detail-label">Elektronet:</span>
+        <span class="detail-value">${electrons}</span>
+      </div>
+      <div class="detail-item">
+        <span class="detail-label">Neutronët:</span>
+        <span class="detail-value">${neutrons}</span>
+      </div>
+      <div class="detail-item">
+        <span class="detail-label">Total Nukleone:</span>
+        <span class="detail-value">${totalNucleons}</span>
+      </div>
+    </div>
+    
+    <div class="element-description">
+      <h3>Përshkrimi</h3>
+      <p>${description}</p>
+    </div>
+    
+    <div style="grid-column: 1 / -1; text-align: center; margin-top: 20px;">
+      <button onclick="showAtom(${protons},${neutrons},'${name}'); closeElementDetail();" style="padding: 12px 24px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 16px;">
+        Shiko Strukturën Atomike
+      </button>
+    </div>
+  `;
+  
+  // Show the page
+  detailPage.classList.add('visible');
+  document.body.style.overflow = 'hidden'; // Prevent background scrolling
+}
+
+function closeElementDetail() {
+  const detailPage = document.getElementById('elementDetailPage');
+  detailPage.classList.remove('visible');
+  document.body.style.overflow = ''; // Restore scrolling
+}
+
+// Close on Escape key
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') {
+    closeElementDetail();
+  }
+});
+
+let canvas;
+
+function showAtom(protons, neutrons, elementName = '') {
+  // Fshi canvas-in ekzistues
+  if (canvas) canvas.remove();
+  
+  // Scroll to visualization
+  document.getElementById('canvasContainer').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  
+  canvas = new p5((p) => {
+    p.setup = function() {
+      const container = document.getElementById('canvasContainer');
+      // Responsive canvas size
+      const isMobile = window.innerWidth <= 768;
+      const canvasSize = isMobile ? Math.min(window.innerWidth - 40, 400) : 600;
+      p.createCanvas(canvasSize, canvasSize).parent(container);
+      p.background(245);
+      
+      const centerX = canvasSize / 2;
+      const centerY = canvasSize / 2;
+      
+      // Rrathet (shells) e elektronëve - sipas rregullit të Aufbau
+      const shells = [];
+      let remaining = protons;
+      const shellLimits = [2, 8, 18, 32, 50, 72, 98];
+      
+      for (let i = 0; i < shellLimits.length && remaining > 0; i++) {
+        const count = Math.min(shellLimits[i], remaining);
+        shells.push(count);
+        remaining -= count;
+      }
+
+      // Vizato rrathet e elektronëve si rrath koncentrik
+      const baseRadius = isMobile ? 30 : 50;
+      const radiusStep = isMobile ? 30 : 45;
+      let radius = baseRadius;
+      const shellColors = [
+        [100, 150, 255],  // Blu e hapur për shell 1
+        [50, 200, 255],   // Blu për shell 2
+        [0, 150, 200],    // Blu e errët për shell 3
+        [100, 100, 255],  // Vjollcë për shell 4
+        [150, 100, 255],  // Vjollcë e hapur për shell 5
+        [200, 100, 255],  // Rozë për shell 6
+        [255, 100, 200]   // Rozë e hapur për shell 7
+      ];
+      
+      for (let i = 0; i < shells.length; i++) {
+        // Vizato rrethin e shell-it
+        p.noFill();
+        p.stroke(150);
+        p.strokeWeight(2);
+        p.ellipse(centerX, centerY, radius * 2, radius * 2);
+        
+        // Vizato elektronet në rrath si pika
+        const electronsInShell = shells[i];
+        if (electronsInShell > 0) {
+          const angleStep = (2 * Math.PI) / electronsInShell;
+          const color = shellColors[i % shellColors.length];
+          
+          p.fill(color[0], color[1], color[2]);
+          p.noStroke();
+          
+          for (let j = 0; j < electronsInShell; j++) {
+            const angle = j * angleStep;
+            const x = centerX + radius * Math.cos(angle);
+            const y = centerY + radius * Math.sin(angle);
+            const electronSize = isMobile ? 7 : 10;
+            p.ellipse(x, y, electronSize, electronSize);
+          }
+        }
+        
+        radius += radiusStep;
+      }
+
+      // Vizato bërthamën në qendër si rreth i madh
+      const totalNucleons = protons + neutrons;
+      const maxNucleusRadius = isMobile ? 25 : 40;
+      const nucleusRadius = Math.max(isMobile ? 12 : 20, Math.min(maxNucleusRadius, Math.sqrt(totalNucleons) * (isMobile ? 1.8 : 2.5)));
+      
+      // Rreth i madh për bërthamën
+      p.fill(200, 50, 50, 180);
+      p.stroke(150, 0, 0);
+      p.strokeWeight(2);
+      p.ellipse(centerX, centerY, nucleusRadius * 2, nucleusRadius * 2);
+      
+      // Vizato protonet dhe neutronët brenda bërthamës
+      p.noStroke();
+      const baseNucleonSize = isMobile ? 3 : 4;
+      const maxNucleonSize = isMobile ? 5 : 6;
+      const nucleonSize = Math.max(baseNucleonSize, Math.min(maxNucleonSize, (isMobile ? 40 : 60) / Math.sqrt(totalNucleons)));
+      const spacing = nucleonSize * 1.2;
+      const rows = Math.ceil(Math.sqrt(totalNucleons));
+      
+      let nucleonIndex = 0;
+      for (let row = 0; row < rows && nucleonIndex < totalNucleons; row++) {
+        const colsInRow = Math.min(rows, totalNucleons - nucleonIndex);
+        const startX = centerX - (colsInRow - 1) * spacing / 2;
+        
+        for (let col = 0; col < colsInRow && nucleonIndex < totalNucleons; col++) {
+          const x = startX + col * spacing;
+          const y = centerY - (rows - 1) * spacing / 2 + row * spacing;
+          
+          // Kontrollo nëse është brenda rrethit të bërthamës
+          const dist = Math.sqrt((x - centerX) ** 2 + (y - centerY) ** 2);
+          if (dist < nucleusRadius - nucleonSize) {
+            if (nucleonIndex < protons) {
+              p.fill(255, 80, 80); // Kuq për protonet
+            } else {
+              p.fill(80, 80, 255); // Blu për neutronët
+            }
+            p.ellipse(x, y, nucleonSize, nucleonSize);
+          }
+          nucleonIndex++;
+        }
+      }
+
+      // Tekst informativ
+      const textSize = isMobile ? 12 : 18;
+      const smallTextSize = isMobile ? 10 : 14;
+      const titleY = isMobile ? 15 : 20;
+      const infoY1 = isMobile ? 35 : 50;
+      const infoY2 = isMobile ? 50 : 70;
+      
+      p.fill(0);
+      p.textAlign(p.CENTER, p.TOP);
+      p.textSize(textSize);
+      p.textStyle(p.BOLD);
+      const title = elementName ? `${elementName} (${protons} protone, ${neutrons} neutrone)` : `Element me ${protons} protone dhe ${neutrons} neutrone`;
+      p.text(title, centerX, titleY);
+      
+      p.textSize(smallTextSize);
+      p.textStyle(p.NORMAL);
+      p.text(`Elektronet: ${protons}`, centerX, infoY1);
+      p.text(`Bërthama: ${protons} protone (kuq) + ${neutrons} neutrone (blu)`, centerX, infoY2);
+      
+      // Legjendë
+      const legendY = isMobile ? canvasSize - 30 : canvasSize - 50;
+      const legendSize = isMobile ? 8 : 12;
+      const legendTextSize = isMobile ? 9 : 12;
+      const legendSpacing = isMobile ? 60 : 100;
+      
+      p.textSize(legendTextSize);
+      p.fill(255, 80, 80);
+      p.ellipse(30, legendY, legendSize, legendSize);
+      p.fill(0);
+      p.textAlign(p.LEFT);
+      p.text("Protonet", 40, legendY - 5);
+      
+      p.fill(80, 80, 255);
+      p.ellipse(30 + legendSpacing, legendY, legendSize, legendSize);
+      p.fill(0);
+      p.text("Neutronët", 40 + legendSpacing, legendY - 5);
+      
+      p.fill(100, 150, 255);
+      p.ellipse(30 + legendSpacing * 2, legendY, legendSize, legendSize);
+      p.fill(0);
+      p.text("Elektronet", 40 + legendSpacing * 2, legendY - 5);
+    }
+  });
+}
+
+// Table will be generated after successful login
+</script>
+
+</body>
+</html>
